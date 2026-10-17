@@ -43,6 +43,7 @@ import { PageSuspenseFallback } from './components/SkeletonLoaders';
 // Modals
 import { LoginModal } from './components/LoginModal';
 import { GuestUpgradeModal } from './components/GuestUpgradeModal';
+import { PushNotificationPrompt } from './components/PushNotificationPrompt';
 import { RegisterShopModal } from './components/RegisterShopModal';
 import { PostJobModal } from './components/PostJobModal';
 import { DetailModal } from './components/DetailModal';
@@ -1000,6 +1001,17 @@ export function App() {
           navigateToScheme(slug);
         }}
       />
+
+      {/* Polite Push Notification Prompt for Unsubscribed Citizens */}
+      {activeNav !== 'admin' && (
+        <PushNotificationPrompt
+          currentUser={currentUser}
+          userRole={userRole}
+          onSubscribedChange={(val) => {
+            window.dispatchEvent(new CustomEvent('dg:push-status-changed', { detail: { isSubscribed: val } }));
+          }}
+        />
+      )}
 
       {/* Circular Theme-Colored Floating Action Button: Village GIS Master Map (Homepage Only) */}
       {(activeNav === 'home' || activeNav === 'all') && (

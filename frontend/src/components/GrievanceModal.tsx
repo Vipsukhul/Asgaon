@@ -113,8 +113,8 @@ export const GrievanceModal: React.FC<GrievanceModalProps> = ({
               </div>
               <div className="text-[11px] text-[#404945] mt-1">
                 {isMr
-                  ? `+91 ${phone} वर एसएमएस पाठवला आहे. प्रभागातील कामाच्या प्रगतीनुसार स्थिती अद्यतनित होईल.`
-                  : `SMS alert sent to +91 ${phone}. Status updates will reflect on the live ward desk.`}
+                  ? `आपला तक्रार संदर्भ क्रमांक सुरक्षित ठेवा. आपण या क्रमांकावरून तक्रारीची प्रगती व निवारण स्थिती कधीही तपासू शकता.`
+                  : `Please note this tracking number. You can use it anytime to track grievance progress and resolution status.`}
               </div>
             </div>
             <button

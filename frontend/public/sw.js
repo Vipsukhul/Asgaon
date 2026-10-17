@@ -84,8 +84,8 @@ self.addEventListener('push', (event) => {
   let data = {
     title: 'आसगाव ग्रामपंचायत थेट सूचना',
     body: 'आसगाव ग्राम मंचावर नवीन महत्त्वाची सूचना प्रसिद्ध झाली आहे.',
-    icon: '/asgaon-logo.png',
-    badge: '/asgaon-logo.png',
+    icon: '/notification-icon.png',
+    badge: '/notification-badge.png',
     url: '/'
   };
 
@@ -100,8 +100,8 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: data.body,
-    icon: data.icon || '/asgaon-logo.png',
-    badge: data.badge || '/asgaon-logo.png',
+    icon: data.icon || '/notification-icon.png',
+    badge: data.badge || '/notification-badge.png',
     vibrate: [100, 50, 100],
     data: {
       url: data.url || '/'

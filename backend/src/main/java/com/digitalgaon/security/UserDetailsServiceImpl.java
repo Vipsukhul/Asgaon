@@ -34,7 +34,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
                 .collect(Collectors.toList());
 
         return new org.springframework.security.core.userdetails.User(
-                user.getPhone(),
+                (user.getPhone() != null && !user.getPhone().isBlank()) ? user.getPhone() : user.getEmail(),
                 user.getPasswordHash(),
                 user.getIsActive(),
                 true,

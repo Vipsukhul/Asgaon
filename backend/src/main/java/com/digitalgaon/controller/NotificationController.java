@@ -140,4 +140,64 @@ public class NotificationController {
         int sent = emailService.sendBroadcastEmail(subject, body, imageUrl, actionUrl, recipients);
         return ResponseEntity.ok(ApiResponse.ok("Email broadcast dispatched", Map.of("sentCount", sent, "recipientsCount", recipients.size())));
     }
+
+    @GetMapping("/subscribers")
+    @Operation(summary = "Get list of all enrolled browser push subscribers with citizen details (Admin)")
+    public ResponseEntity<ApiResponse<List<com.digitalgaon.dto.PushSubscriberDto>>> getSubscribers() {
+        try {
+            List<com.digitalgaon.dto.PushSubscriberDto> list = pushService.getAllSubscribers();
+            return ResponseEntity.ok(ApiResponse.ok("Push subscribers retrieved", list));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Failed to load push subscribers: " + e.getMessage()));
+        }
+    }
+
+    @PutMapping("/subscribers/{id}")
+    @Operation(summary = "Update push subscriber categories, role or associated phone number (Admin)")
+    public ResponseEntity<ApiResponse<com.digitalgaon.dto.PushSubscriberDto>> updateSubscriber(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> payload) {
+        try {
+            String categories = payload.get("categories");
+            String role = payload.get("role");
+            String phone = payload.get("phone");
+            com.digitalgaon.dto.PushSubscriberDto updated = pushService.updateSubscriber(id, categories, role, phone);
+            return ResponseEntity.ok(ApiResponse.ok("Push subscriber updated successfully", updated));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Failed to update subscriber: " + e.getMessage()));
+        }
+    }
+
+    @DeleteMapping("/subscribers/{id}")
+    @Operation(summary = "Remove or unenroll a push notification device (Admin)")
+    public ResponseEntity<ApiResponse<String>> deleteSubscriber(@PathVariable Long id) {
+        try {
+            pushService.deleteSubscriberById(id);
+            return ResponseEntity.ok(ApiResponse.ok("Subscriber device removed successfully", String.valueOf(id)));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Failed to remove subscriber: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/subscribers/{id}/test")
+    @Operation(summary = "Send a test push notification to a specific subscriber device (Admin)")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> sendDirectPush(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> payload) {
+        try {
+            String title = payload != null && payload.containsKey("title") ? payload.get("title") : "🔔 थेट चाचणी सूचना (Direct Test Ping)";
+            String message = payload != null && payload.containsKey("message") ? payload.get("message") : "तुमचे डिव्हाइस आसगाव ग्रामपंचायत थेट सूचनेसाठी सक्रिय आहे!";
+            String url = payload != null && payload.containsKey("url") ? payload.get("url") : "/announcements";
+            String category = payload != null && payload.containsKey("category") ? payload.get("category") : "all";
+            String imageUrl = payload != null && payload.containsKey("imageUrl") ? payload.get("imageUrl") : "";
+
+            boolean success = pushService.sendDirectPush(id, title, message, url, category, imageUrl);
+            return ResponseEntity.ok(ApiResponse.ok(
+                    success ? "Direct test notification delivered to device" : "Notification failed or device unreachable",
+                    Map.of("delivered", success, "subscriberId", id)
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Failed to send direct push: " + e.getMessage()));
+        }
+    }
 }

@@ -65,6 +65,14 @@ export const Header: React.FC<HeaderProps> = ({
 
   useEffect(() => {
     isPushSubscribed().then(setPushActive);
+
+    const handlePushChange = (e: any) => {
+      if (typeof e?.detail?.isSubscribed === 'boolean') {
+        setPushActive(e.detail.isSubscribed);
+      }
+    };
+    window.addEventListener('dg:push-status-changed', handlePushChange);
+
     api.getAnnouncements()
       .then((data) => {
         if (data && data.length > 0) {
@@ -74,6 +82,10 @@ export const Header: React.FC<HeaderProps> = ({
         }
       })
       .catch(() => { });
+
+    return () => {
+      window.removeEventListener('dg:push-status-changed', handlePushChange);
+    };
   }, []);
 
   const handleTogglePush = async () => {
@@ -149,9 +161,14 @@ export const Header: React.FC<HeaderProps> = ({
                   name={pushActive ? 'notifications_active' : 'notifications'}
                   className={`text-[20px] ${pushActive ? 'text-emerald-800' : 'text-stone-700'}`}
                 />
-                {hasUrgent && (
+                {hasUrgent ? (
                   <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-[#d9381e] rounded-full ring-2 ring-white animate-pulse" />
-                )}
+                ) : !pushActive ? (
+                  <span className="absolute top-1 right-1 flex h-2.5 w-2.5" title={lang === 'MR' ? 'सूचना सक्रिय करा' : 'Enable alerts'}>
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500 border border-white"></span>
+                  </span>
+                ) : null}
               </button>
             </div>
 
@@ -275,9 +292,14 @@ export const Header: React.FC<HeaderProps> = ({
                 name={pushActive ? 'notifications_active' : 'notifications'}
                 className={`text-[20px] ${pushActive ? 'text-emerald-800' : 'text-stone-700'}`}
               />
-              {hasUrgent && (
+              {hasUrgent ? (
                 <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-[#d9381e] rounded-full ring-2 ring-white animate-pulse" />
-              )}
+              ) : !pushActive ? (
+                <span className="absolute top-1 right-1 flex h-2.5 w-2.5" title={lang === 'MR' ? 'सूचना सक्रिय करा' : 'Enable alerts'}>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500 border border-white"></span>
+                </span>
+              ) : null}
             </button>
 
             {/* Profile Icon / Login Button */}
@@ -352,6 +374,33 @@ export const Header: React.FC<HeaderProps> = ({
                   <LucideIcon name="close" className="text-[16px]" />
                 </button>
               </div>
+
+              {/* Inactive Push Alerts Banner inside dropdown */}
+              {!pushActive && (
+                <div className="mb-2.5 p-2.5 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 text-stone-900 flex items-center justify-between gap-2 shadow-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-7 h-7 rounded-lg bg-amber-200/70 text-amber-900 flex items-center justify-center shrink-0">
+                      <LucideIcon name="notifications_active" className="text-[16px] animate-bounce" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-extrabold text-[11px] text-emerald-950 leading-tight">
+                        {lang === 'MR' ? 'थेट सूचना सुरू नाहीत' : 'Alerts are inactive'}
+                      </p>
+                      <p className="text-[10px] text-stone-600 truncate">
+                        {lang === 'MR' ? 'पाणी, वीज व बाजारभाव सूचना मिळवा' : 'Get water, power & mandi alerts'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleTogglePush}
+                    disabled={pushLoading}
+                    className="px-2.5 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-black text-[10px] shrink-0 transition-colors cursor-pointer shadow-xs"
+                  >
+                    {pushLoading ? (lang === 'MR' ? 'थांबा...' : '...') : (lang === 'MR' ? 'सुरू करा' : 'Enable')}
+                  </button>
+                </div>
+              )}
 
               {/* Recent Alerts List */}
               <div className="space-y-2 max-h-60 overflow-y-auto pr-1">

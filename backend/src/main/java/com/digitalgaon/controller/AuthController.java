@@ -100,4 +100,20 @@ public class AuthController {
             return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
         }
     }
+
+    @PutMapping("/profile")
+    @Operation(summary = "Update citizen profile details (name, phone, ward, occupation, language)")
+    public ResponseEntity<ApiResponse<AuthResponse>> updateProfile(
+            @RequestBody UpdateProfileRequest request,
+            org.springframework.security.core.Authentication authentication) {
+        try {
+            String authenticatedUser = (authentication != null && authentication.isAuthenticated())
+                    ? authentication.getName()
+                    : null;
+            AuthResponse response = authService.updateProfile(authenticatedUser, request);
+            return ResponseEntity.ok(ApiResponse.ok("Profile updated successfully", response));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(e.getMessage()));
+        }
+    }
 }

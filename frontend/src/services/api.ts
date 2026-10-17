@@ -58,7 +58,15 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   }, 2500);
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 20000); // 20s timeout
+  // Allow 50s for auth and broadcast endpoints (Render free-tier cold-start cushion), 35s for general requests
+  const timeoutMs = endpoint.startsWith('/auth') || endpoint.includes('broadcast') ? 50000 : 35000;
+  const timeoutId = setTimeout(() => {
+    try {
+      controller.abort(new DOMException('Request timed out: Server may be waking up.', 'TimeoutError'));
+    } catch {
+      controller.abort();
+    }
+  }, timeoutMs);
 
   try {
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
@@ -92,6 +100,12 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     clearTimeout(wakeTimer);
     clearTimeout(timeoutId);
     window.dispatchEvent(new CustomEvent('dg:server-ready'));
+
+    // Handle AbortError / Timeout gracefully with informative server wake-up message
+    if (err.name === 'AbortError' || err.name === 'TimeoutError' || (err.message && err.message.toLowerCase().includes('aborted'))) {
+      const coldStartMsg = 'सर्व्हर सुरू होत आहे, कृपया १०-१५ सेकंदांनी पुन्हा प्रयत्न करा. / Connecting to server... Please try again in a few moments.';
+      throw new Error(coldStartMsg);
+    }
 
     // If GET request failed or timed out, try falling back to cached response
     if (isGet) {
@@ -306,6 +320,12 @@ export const api = {
       body: JSON.stringify(payload),
     });
   },
+  updateUserProfile: (payload: { fullName?: string; phone?: string; ward?: string; occupation?: string; preferredLanguage?: string }) => {
+    return request<any>('/auth/profile', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
 
   // Admin Services
   getAdminStats: () => {
@@ -502,6 +522,14 @@ export const api = {
     actionUrl?: string;
     recipients?: string[];
   }) => request<any>('/notifications/broadcast-email', { method: 'POST', body: JSON.stringify(payload) }),
+
+  getPushSubscribers: () => request<any[]>('/notifications/subscribers'),
+  updatePushSubscriber: (id: number, payload: { categories?: string; role?: string; phone?: string }) =>
+    request<any>(`/notifications/subscribers/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deletePushSubscriber: (id: number) =>
+    request<any>(`/notifications/subscribers/${id}`, { method: 'DELETE' }),
+  sendDirectPushNotification: (id: number, payload?: { title?: string; message?: string; url?: string; category?: string; imageUrl?: string }) =>
+    request<any>(`/notifications/subscribers/${id}/test`, { method: 'POST', body: JSON.stringify(payload || {}) }),
 
   // --- Location & Geocoding API ---
   getCurrentLocation: () => getCurrentCoordinates(),

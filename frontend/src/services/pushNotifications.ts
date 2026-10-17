@@ -141,15 +141,15 @@ export async function subscribeUserToPush(phone?: string, role?: string): Promis
     try {
       await swReg.showNotification('आसगाव थेट सूचना सुरू झाल्या', {
         body: 'आसगाव ग्रामपंचायत थेट सूचना आता तुमच्या मोबाईलवर सुरू झाल्या आहेत.',
-        icon: '/asgaon-logo.png',
-        badge: '/asgaon-logo.png',
+        icon: '/notification-icon.png',
+        badge: '/notification-badge.png',
         data: { url: '/' }
       });
     } catch {
       if ('Notification' in window && Notification.permission === 'granted') {
         new Notification('आसगाव थेट सूचना सुरू झाल्या', {
           body: 'आसगाव ग्रामपंचायत थेट सूचना आता सक्रिय आहेत.',
-          icon: '/asgaon-logo.png'
+          icon: '/notification-icon.png'
         });
       }
     }

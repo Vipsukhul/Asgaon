@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
 import { sendTestPushNotification, subscribeUserToPush, isPushSubscribed } from '../services/pushNotifications';
+import { AdminPushSubscribersModal } from './AdminPushSubscribersModal';
 
 interface AdminBroadcastPanelProps {
   currentUser?: any;
@@ -31,6 +32,7 @@ export const AdminBroadcastPanel: React.FC<AdminBroadcastPanelProps> = ({ curren
   const [isTesting, setIsTesting] = useState(false);
   const [isSubscribingDevice, setIsSubscribingDevice] = useState(false);
   const [isCurrentDeviceSubscribed, setIsCurrentDeviceSubscribed] = useState(false);
+  const [isSubscribersModalOpen, setIsSubscribersModalOpen] = useState(false);
   const [stats, setStats] = useState<{ pushSubscribers: number; emailRecipients: number }>({
     pushSubscribers: 0,
     emailRecipients: 0
@@ -236,14 +238,23 @@ export const AdminBroadcastPanel: React.FC<AdminBroadcastPanelProps> = ({ curren
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <div className="bg-white/10 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/15 text-center min-w-[90px]">
-              <div className="text-[10px] text-emerald-200 uppercase font-bold tracking-wider">
-                {isMr ? 'पुश ग्राहक' : 'Push Audience'}
+            <button
+              type="button"
+              onClick={() => setIsSubscribersModalOpen(true)}
+              className="bg-white/10 hover:bg-white/20 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/20 text-center min-w-[110px] transition-all cursor-pointer group shadow-2xs text-left"
+              title={isMr ? 'सर्व नोंदणीकृत सदस्यांची यादी पहा व व्यवस्थापित करा (CRUD)' : 'View & manage all enrolled subscribers (CRUD)'}
+            >
+              <div className="text-[10px] text-emerald-200 uppercase font-bold tracking-wider flex items-center justify-between gap-1">
+                <span>{isMr ? 'पुश ग्राहक' : 'Push Audience'}</span>
+                <LucideIcon name="arrow_forward" className="text-[12px] text-amber-300 group-hover:translate-x-0.5 transition-transform" />
               </div>
-              <div className="text-sm font-black text-amber-300">
-                🔔 {stats.pushSubscribers}
+              <div className="text-sm font-black text-amber-300 flex items-center gap-1.5 mt-0.5">
+                <span>🔔 {stats.pushSubscribers}</span>
+                <span className="text-[10px] text-emerald-200 font-bold bg-white/15 px-1.5 py-0.2 rounded-md">
+                  {isMr ? 'यादी पहा' : 'View List'}
+                </span>
               </div>
-            </div>
+            </button>
 
             <div className="bg-white/10 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/15 text-center min-w-[90px]">
               <div className="text-[10px] text-emerald-200 uppercase font-bold tracking-wider">
@@ -804,6 +815,13 @@ export const AdminBroadcastPanel: React.FC<AdminBroadcastPanelProps> = ({ curren
           )}
         </div>
       </div>
+
+      {/* Push Notification Subscribers Management Modal (CRUD) */}
+      <AdminPushSubscribersModal
+        isOpen={isSubscribersModalOpen}
+        onClose={() => setIsSubscribersModalOpen(false)}
+        onRefreshCount={fetchStats}
+      />
     </div>
   );
 };

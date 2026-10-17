@@ -342,7 +342,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
     }
   };
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     const initials = editName.trim()
       ? editName.trim().split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase()
@@ -362,6 +362,20 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
     onUpdateUser?.(updated);
     setLang(editLang);
+
+    // Persist to backend PostgreSQL database
+    try {
+      await api.updateUserProfile({
+        fullName: editName,
+        phone: editPhone,
+        ward: editWard,
+        occupation: editOccupation,
+        preferredLanguage: editLang.toLowerCase()
+      });
+    } catch (err: any) {
+      console.warn('Backend profile update notice:', err?.message);
+    }
+
     const existing = localStorage.getItem('dg_user');
     let extra = {};
     if (existing) {
@@ -490,12 +504,33 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               </span>
               <span className="flex items-center gap-1.5">
                 <LucideIcon name="smartphone" className="text-[16px] text-emerald-700" />
-                <span className="font-semibold text-stone-800">
-                  {currentUser.phone ? `+91 ${currentUser.phone}` : (isMr ? 'नोंदणी नसलेला मोबाईल' : 'Unregistered Mobile')}
-                </span>
-                <span className="text-[10px] text-emerald-800 font-extrabold bg-emerald-100 px-1.5 py-0.5 rounded-md">
-                  {isMr ? 'सक्रिय' : 'Active'}
-                </span>
+                {currentUser.phone ? (
+                  <>
+                    <span className="font-semibold text-stone-800">
+                      +91 {currentUser.phone}
+                    </span>
+                    <span className="text-[10px] text-emerald-800 font-extrabold bg-emerald-100 px-1.5 py-0.5 rounded-md">
+                      {isMr ? 'सक्रिय' : 'Active'}
+                    </span>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditName(currentUser.fullName);
+                      setEditPhone('');
+                      setEditWard(currentUser.ward);
+                      setEditRole(currentUser.role);
+                      setEditOccupation(currentUser.occupation || 'Farmer / Cultivator');
+                      setEditModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-md cursor-pointer transition-colors shadow-2xs"
+                    title={isMr ? "शासकीय एसएमएस व अलर्टसाठी मोबाईल नंबर जोडा" : "Link your mobile number for SMS and civic alerts"}
+                  >
+                    <LucideIcon name="plus" className="text-[13px] text-amber-700" />
+                    <span>{isMr ? 'मोबाईल नंबर जोडा' : 'Link Mobile'}</span>
+                  </button>
+                )}
               </span>
             </div>
 
@@ -572,7 +607,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               className="flex-1 lg:flex-initial px-5 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
             >
               <LucideIcon name="login" className="text-[16px]" />
-              <span>{isMr ? 'गुगलने लॉगिन करा' : 'Sign In with Google'}</span>
+              <span>{isMr ? 'नागरिक लॉगिन' : 'Citizen Sign In'}</span>
             </button>
           )}
         </div>
@@ -1082,7 +1117,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   <div className="flex items-center justify-between">
                     <span className="text-emerald-300/80">{isMr ? 'नागरिक नोंदणी क्र.:' : 'Citizen ID:'}</span>
                     <span className="font-mono font-extrabold text-white">
-                      #ASG-CIT-{userPhoneDigits ? userPhoneDigits.slice(-4) : '4500'}
+                      #ASG-CIT-{userPhoneDigits ? userPhoneDigits.slice(-4) : (currentUser.fullName ? currentUser.fullName.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() : 'CITZ')}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">

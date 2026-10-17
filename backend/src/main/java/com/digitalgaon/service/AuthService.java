@@ -18,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
 import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -36,7 +35,7 @@ public class AuthService {
     private final OtpService otpService;
     private final EmailService emailService;
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final SecureRandom secureRandom = new SecureRandom();
+    private final org.springframework.web.client.RestTemplate googleRestTemplate;
 
     public AuthService(UserRepository userRepository,
             RoleRepository roleRepository,
@@ -52,6 +51,11 @@ public class AuthService {
         this.tokenProvider = tokenProvider;
         this.otpService = otpService;
         this.emailService = emailService;
+
+        org.springframework.http.client.SimpleClientHttpRequestFactory factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(4000);
+        factory.setReadTimeout(4000);
+        this.googleRestTemplate = new org.springframework.web.client.RestTemplate(factory);
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -121,23 +125,7 @@ public class AuthService {
         user.setRoles(roles);
 
         user = userRepository.save(user);
-
-        String rolesString = roles.stream()
-                .map(r -> r.getName().startsWith("ROLE_") ? r.getName() : "ROLE_" + r.getName())
-                .collect(Collectors.joining(","));
-        String token = tokenProvider.generateTokenForUsername(user.getPhone(), rolesString);
-
-        return AuthResponse.builder()
-                .token(token)
-                .userId(user.getId())
-                .fullName(user.getFullName())
-                .phone(user.getPhone())
-                .email(user.getEmail())
-                .preferredLanguage(user.getPreferredLanguage())
-                .villageName(user.getVillageName())
-                .roles(roles.stream().map(Role::getName).collect(Collectors.toSet()))
-                .allowedModules(user.getAllowedModules())
-                .build();
+        return buildAuthResponse(user);
     }
 
     public String sendEmailOtp(String email) {
@@ -167,7 +155,7 @@ public class AuthService {
                     : email.split("@")[0];
             user.setFullName(name);
             user.setEmail(email);
-            user.setPhone(generateUniquePhone(email));
+            user.setPhone(null);
             user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
             user.setVillageName("Asgaon");
             user.setPreferredLanguage("mr");
@@ -199,11 +187,10 @@ public class AuthService {
             throw new IllegalArgumentException("Google ID Token credential is required for authentic Google Sign-In.");
         }
 
-        // 1. Verify token with Google's public tokeninfo endpoint
+        // 1. Verify token with Google's public tokeninfo endpoint (using configured RestTemplate with 4s timeout)
         try {
-            org.springframework.web.client.RestTemplate restTemplate = new org.springframework.web.client.RestTemplate();
             String verifyUrl = "https://oauth2.googleapis.com/tokeninfo?id_token=" + request.getIdToken().trim();
-            org.springframework.http.ResponseEntity<String> response = restTemplate.getForEntity(verifyUrl,
+            org.springframework.http.ResponseEntity<String> response = this.googleRestTemplate.getForEntity(verifyUrl,
                     String.class);
 
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
@@ -253,10 +240,10 @@ public class AuthService {
             user = new User();
             user.setFullName(name != null && !name.isBlank() ? name : "Google Citizen");
             user.setEmail(email);
-            user.setPhone(generateUniquePhone(email));
+            user.setPhone(null);
             user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
             user.setVillageName("Asgaon");
-            user.setPreferredLanguage("en");
+            user.setPreferredLanguage("mr");
             user.setOccupation("Citizen");
             user.setIsActive(true);
             user.setIsVerified(true);
@@ -278,20 +265,54 @@ public class AuthService {
         return buildAuthResponse(user);
     }
 
-    private String generateUniquePhone(String seed) {
-        long seedNum = Math.abs(seed.hashCode());
-        String candidate = "9" + String.format("%09d", seedNum % 1_000_000_000L);
-        while (userRepository.existsByPhone(candidate)) {
-            candidate = "9" + String.format("%09d", secureRandom.nextLong(1_000_000_000L));
+    @Transactional
+    public AuthResponse updateProfile(String authenticatedUsername, UpdateProfileRequest request) {
+        if (authenticatedUsername == null || authenticatedUsername.isBlank()) {
+            throw new RuntimeException("User must be authenticated to update profile.");
         }
-        return candidate;
+
+        User user = userRepository.findByPhone(authenticatedUsername)
+                .or(() -> userRepository.findByEmail(authenticatedUsername))
+                .orElseThrow(() -> new RuntimeException("User profile not found."));
+
+        if (request.getFullName() != null && !request.getFullName().isBlank()) {
+            user.setFullName(request.getFullName().trim());
+        }
+
+        if (request.getPhone() != null && !request.getPhone().isBlank()) {
+            String cleanPhone = request.getPhone().trim().replaceAll("[^0-9]", "");
+            if (!cleanPhone.matches("^[6-9]\\d{9}$")) {
+                throw new IllegalArgumentException("कृपया वैध १०-अंकी भारतीय मोबाईल नंबर प्रविष्ट करा (Please enter a valid 10-digit Indian phone number starting with 6-9).");
+            }
+            Optional<User> existing = userRepository.findByPhone(cleanPhone);
+            if (existing.isPresent() && !existing.get().getId().equals(user.getId())) {
+                throw new RuntimeException("This phone number is already linked to another account: " + cleanPhone);
+            }
+            user.setPhone(cleanPhone);
+        }
+
+        if (request.getWard() != null) {
+            user.setWardNumber(request.getWard().trim());
+        }
+        if (request.getOccupation() != null) {
+            user.setOccupation(request.getOccupation().trim());
+        }
+        if (request.getPreferredLanguage() != null) {
+            user.setPreferredLanguage(request.getPreferredLanguage().trim().toLowerCase());
+        }
+
+        user.setUpdatedAt(OffsetDateTime.now());
+        User saved = userRepository.save(user);
+        log.info("Updated profile for citizen: {} (phone: {})", saved.getEmail(), saved.getPhone());
+        return buildAuthResponse(saved);
     }
 
     private AuthResponse buildAuthResponse(User user) {
         String rolesString = user.getRoles().stream()
                 .map(r -> r.getName().startsWith("ROLE_") ? r.getName() : "ROLE_" + r.getName())
                 .collect(Collectors.joining(","));
-        String token = tokenProvider.generateTokenForUsername(user.getPhone(), rolesString);
+        String principal = (user.getPhone() != null && !user.getPhone().isBlank()) ? user.getPhone() : user.getEmail();
+        String token = tokenProvider.generateTokenForUsername(principal, rolesString);
 
         return AuthResponse.builder()
                 .token(token)
@@ -327,11 +348,11 @@ public class AuthService {
             throw new IllegalArgumentException("New password must be at least 6 characters long.");
         }
 
-        // If user already had a password hash and provided currentPassword, verify it
+        // Enforce current password check if account already has a password set
         boolean hasStoredPassword = user.getPasswordHash() != null && !user.getPasswordHash().isBlank();
-        if (hasStoredPassword && !currentPass.isBlank()) {
-            if (!passwordEncoder.matches(currentPass, user.getPasswordHash())) {
-                throw new IllegalArgumentException("चालू पासवर्ड बरोबर नाही (Current password does not match).");
+        if (hasStoredPassword) {
+            if (currentPass.isBlank() || !passwordEncoder.matches(currentPass, user.getPasswordHash())) {
+                throw new IllegalArgumentException("चालू पासवर्ड बरोबर नाही (Current password is required and must match).");
             }
         }
 

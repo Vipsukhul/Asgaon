@@ -68,10 +68,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/mandi", "/api/v1/mandi/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/marketplace", "/api/v1/marketplace/**").permitAll()
                         .requestMatchers("/api/v1/events", "/api/v1/events/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/complaints", "/api/v1/complaints/**").permitAll()
-                        // Allow lodging complaints / marketplace / business registrations / job postings freely
-                        .requestMatchers(HttpMethod.POST, "/api/v1/complaints", "/api/v1/complaints/**").permitAll()
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/complaints", "/api/v1/complaints/**").permitAll()
+                        // Grievances: Anyone can lodge a grievance or check their specific tracking number
+                        .requestMatchers(HttpMethod.POST, "/api/v1/complaints").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/complaints/track/**").permitAll()
+                        // Viewing all grievances or querying by phone requires Admin or Super Admin
+                        .requestMatchers(HttpMethod.GET, "/api/v1/complaints", "/api/v1/complaints/citizen").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/marketplace", "/api/v1/marketplace/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/businesses", "/api/v1/businesses/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/jobs", "/api/v1/jobs/**").permitAll()
@@ -80,8 +81,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         // Cloudinary image upload endpoint
                         .requestMatchers("/api/v1/upload", "/api/v1/upload/**").permitAll()
-                        // Web Push notifications endpoint
-                        .requestMatchers("/api/v1/notifications", "/api/v1/notifications/**").permitAll()
+                        // Web Push notifications: subscribe/unsubscribe and VAPID key are public; broadcast & subscriber list require Admin
+                        .requestMatchers(HttpMethod.GET, "/api/v1/notifications/vapid-key", "/api/v1/notifications/stats").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/notifications/subscribe", "/api/v1/notifications/unsubscribe").permitAll()
+                        .requestMatchers("/api/v1/notifications/broadcast/**", "/api/v1/notifications/subscribers/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         // Village Blogs & Guides
                         .requestMatchers("/api/v1/blogs", "/api/v1/blogs/**").permitAll()
                         // Panchayat Transparency & eGramSwaraj Open Data

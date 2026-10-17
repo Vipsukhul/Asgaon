@@ -1,6 +1,8 @@
 package com.digitalgaon.service;
 
+import com.digitalgaon.dto.PushSubscriberDto;
 import com.digitalgaon.model.PushSubscription;
+import com.digitalgaon.model.User;
 import com.digitalgaon.repository.PushSubscriptionRepository;
 import nl.martijndwars.webpush.Encoding;
 import nl.martijndwars.webpush.Notification;
@@ -35,6 +37,7 @@ public class PushNotificationService {
     private static final Logger log = LoggerFactory.getLogger(PushNotificationService.class);
 
     private final PushSubscriptionRepository subscriptionRepository;
+    private final com.digitalgaon.repository.UserRepository userRepository;
     private final HttpClient httpClient = HttpClient.newBuilder()
             .version(HttpClient.Version.HTTP_1_1)
             .connectTimeout(Duration.ofSeconds(10))
@@ -53,8 +56,10 @@ public class PushNotificationService {
     private String activePrivateKey;
     private PushService pushService;
 
-    public PushNotificationService(PushSubscriptionRepository subscriptionRepository) {
+    public PushNotificationService(PushSubscriptionRepository subscriptionRepository,
+                                   com.digitalgaon.repository.UserRepository userRepository) {
         this.subscriptionRepository = subscriptionRepository;
+        this.userRepository = userRepository;
     }
 
     @PostConstruct
@@ -152,7 +157,7 @@ public class PushNotificationService {
         }
 
         String jsonPayload = String.format(
-            "{\"title\":\"%s\",\"body\":\"%s\",\"url\":\"%s\",\"category\":\"%s\",\"image\":\"%s\",\"icon\":\"/asgaon-logo.png\",\"badge\":\"/asgaon-logo.png\"}",
+            "{\"title\":\"%s\",\"body\":\"%s\",\"url\":\"%s\",\"category\":\"%s\",\"image\":\"%s\",\"icon\":\"/notification-icon.png\",\"badge\":\"/notification-badge.png\"}",
             escapeJson(title),
             escapeJson(message),
             escapeJson(actionUrl != null ? actionUrl : "/"),
@@ -204,6 +209,173 @@ public class PushNotificationService {
 
         log.info("Web Push broadcast sent to {}/{} subscribers: {}", sentCount, subscribers.size(), title);
         return sentCount;
+    }
+
+    @Transactional(readOnly = true)
+    public List<PushSubscriberDto> getAllSubscribers() {
+        List<PushSubscription> list = subscriptionRepository.findAll(org.springframework.data.domain.Sort.by(
+                org.springframework.data.domain.Sort.Direction.DESC, "createdAt"
+        ));
+
+        List<PushSubscriberDto> dtos = new java.util.ArrayList<>();
+        for (PushSubscription sub : list) {
+            String userName = null;
+            String userEmail = null;
+            String userWard = null;
+
+            if (sub.getUserPhone() != null && !sub.getUserPhone().isBlank()) {
+                String phone = sub.getUserPhone().trim();
+                java.util.Optional<User> uOpt = userRepository.findByPhone(phone)
+                        .or(() -> userRepository.findByEmail(phone));
+                if (uOpt.isPresent()) {
+                    User u = uOpt.get();
+                    userName = u.getFullName();
+                    userEmail = u.getEmail();
+                    userWard = u.getWardNumber();
+                }
+            }
+
+            dtos.add(new PushSubscriberDto(
+                    sub.getId(),
+                    maskEndpoint(sub.getEndpoint()),
+                    detectPlatform(sub.getEndpoint()),
+                    sub.getUserPhone(),
+                    userName,
+                    userEmail,
+                    userWard,
+                    sub.getUserRole(),
+                    sub.getCategories(),
+                    sub.getCreatedAt(),
+                    sub.getUpdatedAt()
+            ));
+        }
+        return dtos;
+    }
+
+    @Transactional
+    public PushSubscriberDto updateSubscriber(Long id, String categories, String userRole, String userPhone) {
+        PushSubscription sub = subscriptionRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Subscription not found with ID: " + id));
+
+        if (categories != null) sub.setCategories(categories.trim());
+        if (userRole != null && !userRole.isBlank()) sub.setUserRole(userRole.trim());
+        if (userPhone != null) sub.setUserPhone(userPhone.trim());
+        sub.setUpdatedAt(OffsetDateTime.now());
+
+        PushSubscription saved = subscriptionRepository.save(sub);
+
+        String userName = null;
+        String userEmail = null;
+        String userWard = null;
+        if (saved.getUserPhone() != null && !saved.getUserPhone().isBlank()) {
+            java.util.Optional<User> uOpt = userRepository.findByPhone(saved.getUserPhone().trim());
+            if (uOpt.isPresent()) {
+                User u = uOpt.get();
+                userName = u.getFullName();
+                userEmail = u.getEmail();
+                userWard = u.getWardNumber();
+            }
+        }
+
+        return new PushSubscriberDto(
+                saved.getId(),
+                maskEndpoint(saved.getEndpoint()),
+                detectPlatform(saved.getEndpoint()),
+                saved.getUserPhone(),
+                userName,
+                userEmail,
+                userWard,
+                saved.getUserRole(),
+                saved.getCategories(),
+                saved.getCreatedAt(),
+                saved.getUpdatedAt()
+        );
+    }
+
+    @Transactional
+    public void deleteSubscriberById(Long id) {
+        if (!subscriptionRepository.existsById(id)) {
+            throw new RuntimeException("Subscription not found with ID: " + id);
+        }
+        subscriptionRepository.deleteById(id);
+    }
+
+    public boolean sendDirectPush(Long id, String title, String message, String actionUrl, String category, String imageUrl) {
+        PushSubscription sub = subscriptionRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Subscriber not found with ID: " + id));
+
+        String jsonPayload = String.format(
+                "{\"title\":\"%s\",\"body\":\"%s\",\"url\":\"%s\",\"category\":\"%s\",\"image\":\"%s\",\"icon\":\"/notification-icon.png\",\"badge\":\"/notification-badge.png\"}",
+                escapeJson(title),
+                escapeJson(message),
+                escapeJson(actionUrl != null ? actionUrl : "/"),
+                escapeJson(category != null ? category : "all"),
+                escapeJson(imageUrl != null ? imageUrl : "")
+        );
+
+        try {
+            Notification notification = new Notification(
+                    sub.getEndpoint(),
+                    sub.getP256dhKey(),
+                    sub.getAuthKey(),
+                    jsonPayload.getBytes(StandardCharsets.UTF_8)
+            );
+
+            HttpPost post = pushService.preparePost(notification, Encoding.AES128GCM);
+            byte[] bodyBytes = post.getEntity() != null ? EntityUtils.toByteArray(post.getEntity()) : new byte[0];
+
+            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                    .uri(URI.create(post.getURI().toString()))
+                    .timeout(Duration.ofSeconds(10))
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(bodyBytes));
+
+            for (Header header : post.getAllHeaders()) {
+                if (!header.getName().equalsIgnoreCase("content-length") &&
+                        !header.getName().equalsIgnoreCase("host")) {
+                    reqBuilder.header(header.getName(), header.getValue());
+                }
+            }
+
+            HttpResponse<String> response = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+            int status = response.statusCode();
+            if (status == 200 || status == 201) {
+                log.info("Direct push delivered to subscriber ID {}: {}", id, sub.getEndpoint());
+                return true;
+            } else if (status == 404 || status == 410) {
+                subscriptionRepository.delete(sub);
+                log.info("Direct push detected expired subscription; removed ID {}", id);
+                return false;
+            }
+        } catch (Exception e) {
+            log.warn("Direct push error for subscriber ID {}: {}", id, e.getMessage());
+        }
+        return false;
+    }
+
+    private String detectPlatform(String endpoint) {
+        if (endpoint == null) return "Web Browser";
+        String lower = endpoint.toLowerCase();
+        if (lower.contains("fcm.googleapis.com") || lower.contains("android") || lower.contains("google.com")) {
+            return "Google Chrome (Android / Desktop)";
+        } else if (lower.contains("push.apple.com") || lower.contains("apple")) {
+            return "Apple Safari (iOS / macOS)";
+        } else if (lower.contains("mozilla.com") || lower.contains("firefox")) {
+            return "Mozilla Firefox";
+        } else if (lower.contains("notify.windows.com") || lower.contains("microsoft.com")) {
+            return "Microsoft Edge / Windows";
+        }
+        return "Standard Web Push Client";
+    }
+
+    private String maskEndpoint(String endpoint) {
+        if (endpoint == null || endpoint.length() < 30) return endpoint;
+        int slashIndex = endpoint.indexOf("/", 8);
+        if (slashIndex > 0) {
+            String domain = endpoint.substring(0, slashIndex);
+            String suffix = endpoint.substring(endpoint.length() - 8);
+            return domain + "/.../" + suffix;
+        }
+        return endpoint.substring(0, 20) + "...";
     }
 
     private String escapeJson(String s) {
