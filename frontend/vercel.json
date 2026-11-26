@@ -1,8 +1,27 @@
 {
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/api/(.*)",
+      "destination": "/api/$1"
+    },
+    {
+      "source": "/((?!assets/|robots\\.txt$|sitemap\\.xml$|llms\\.txt$|manifest\\.json$|sw\\.js$|.*\\.(?:png|jpg|jpeg|svg|webp|ico|json|xml|txt)$).*)",
       "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(robots\\.txt|sitemap\\.xml|llms\\.txt)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, s-maxage=86400"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "all"
+        }
+      ]
     }
   ]
 }

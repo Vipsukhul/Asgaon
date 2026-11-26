@@ -4,6 +4,11 @@
 # General search engines (Googlebot, Bingbot, DuckDuckGo, Yahoo)
 User-agent: *
 Allow: /
+Allow: /about-asgaon
+Allow: /services
+Allow: /services/*
+Allow: /llms.txt
+Allow: /sitemap.xml
 Allow: /schemes
 Allow: /schemes/*
 Allow: /krishi

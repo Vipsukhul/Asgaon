@@ -1,0 +1,30 @@
+# आसगाव ग्राम माहिती व जनजागृती मंच | Digital Asgaon Civic Portal
+
+> Official civic & community information portal for Asgaon (आसगाव) village, Pauni Taluka, Bhandara District, Maharashtra, India (PIN: 441910).
+
+## Location & Identity
+- **Village:** Asgaon (आसगाव)
+- **Taluka:** Pauni (पवनी)
+- **District:** Bhandara (भंडारा)
+- **State:** Maharashtra (महाराष्ट्र), India
+- **PIN Code:** 441910
+- **Coordinates:** 20.8084579° N, 79.7242461° E
+- **Languages:** Marathi (mr-IN), English (en-IN)
+- **Canonical URL:** https://asgaon.vercel.app/
+
+## Key Portal Sections
+- [Home & Village Overview](https://asgaon.vercel.app/): Civic notices, Gram Panchayat updates, village directory, and live weather.
+- [About Asgaon Village Profile](https://asgaon.vercel.app/about-asgaon): Official village entity page (PIN 441910, Pauni Taluka, Bhandara), wards, landmarks, nearby towns, and FAQs.
+- [Citizen Services & Document Guides](https://asgaon.vercel.app/services): Step-by-step guides for 7/12 Satbara, Birth/Death/Residence certificates, Gharpatti tax, Ration Card e-KYC, and Maha-e-Seva.
+- [7/12 Satbara & 8A Utara Guide](https://asgaon.vercel.app/services/7-12-satbara-utara-asgaon): Digital land record download guide for Asgaon, Pauni.
+- [Gram Panchayat Certificates](https://asgaon.vercel.app/services/gram-panchayat-certificates-asgaon): Birth, death, marriage & residence certificate process.
+- [Gharpatti & Panipatti Tax Guide](https://asgaon.vercel.app/services/gram-panchayat-tax-gharpatti-panipatti): House & water tax payment guide.
+- [Ration Card e-KYC Guide](https://asgaon.vercel.app/services/ration-card-ekyc-mahafood-asgaon): Aadhaar e-KYC and Fair Price Shop info.
+- [Maha-e-Seva & CSC Checklist](https://asgaon.vercel.app/services/aaple-sarkar-csc-maha-eseva-asgaon): Caste, income, domicile & non-creamy layer certificates.
+- [Government Schemes (शासकीय योजना)](https://asgaon.vercel.app/schemes): PMAY-G Gharkul, Ramai Awas, Shabari Awas, Ladki Bahin Yojana, PM-Kisan, Namo Shetkari, MahaDBT scholarships.
+- [Agriculture & Pauni APMC Mandi Rates (कृषी व बाजारभाव)](https://asgaon.vercel.app/krishi): Daily modal crop rates for paddy (dhan), soybean, and tur from Pauni APMC.
+- [ST Bus & Transport Schedule (वाहतूक व एसटी बस)](https://asgaon.vercel.app/transport): Bus timings connecting Asgaon to Pauni, Bhandara, Nagpur, and Umred.
+- [Local Businesses & Services (स्थानिक दुकाने)](https://asgaon.vercel.app/businesses): Verified local shops, Krishi Seva Kendras, clinics, dairy, and Maha-e-Seva centers in Asgaon.
+- [Education & Schools (शिक्षण)](https://asgaon.vercel.app/shiksha): Zilla Parishad High School, primary schools, Abhyasika study center, and tutors.
+- [Emergency Contacts (आपत्कालीन सेवा)](https://asgaon.vercel.app/emergency): Police, ambulance, PHC health center, and Gram Panchayat helpline.
+- [Village Guides & Blogs (माहितीपर लेख)](https://asgaon.vercel.app/blogs): Step-by-step guides on Gharkul Yojana, 7/12 Satbara download, and Gram Sabha tax payment.

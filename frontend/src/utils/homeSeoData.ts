@@ -84,10 +84,22 @@ export function getHomeSeoMetadata(isMr: boolean) {
       'latitude': 20.8084579,
       'longitude': 79.7242461
     },
-    'areaServed': {
-      '@type': 'AdministrativeArea',
-      'name': 'Asgaon Village, Pauni Taluka, Bhandara District'
-    }
+    'hasMap': 'https://www.google.com/maps?q=20.8084579,79.7242461',
+    'areaServed': [
+      {
+        '@type': 'AdministrativeArea',
+        'name': 'Asgaon Village, Pauni Taluka, Bhandara District, Maharashtra 441910'
+      },
+      {
+        '@type': 'GeoCircle',
+        'geoMidpoint': {
+          '@type': 'GeoCoordinates',
+          'latitude': 20.8084579,
+          'longitude': 79.7242461
+        },
+        'geoRadius': 15000
+      }
+    ]
   };
 
   const websiteSchema = {

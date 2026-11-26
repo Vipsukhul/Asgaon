@@ -1,5 +1,22 @@
 // Comprehensive Geolocation & Reverse Geocoding Service for Asgaon Digital Portal
 
+export const ASGAON_CENTER_COORDS = {
+  latitude: 20.8084579,
+  longitude: 79.7242461
+} as const;
+
+export interface VisitorEdgeGeo {
+  country: string | null;
+  region: string | null;
+  city: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  timezone: string | null;
+  distanceToAsgaonKm: number | null;
+  isNearAsgaon: boolean;
+  source: 'vercel-edge' | 'fallback';
+}
+
 export interface LocationAddressResult {
   latitude: number;
   longitude: number;
@@ -217,4 +234,35 @@ export function findNearestLandmark(lat: number, lon: number): VillageLandmark {
 export async function detectCurrentLocationWithAddress(): Promise<LocationAddressResult> {
   const coords = await getCurrentCoordinates();
   return reverseGeocodeLocation(coords.latitude, coords.longitude);
+}
+
+/**
+ * 5. Zero-permission IP geolocation via Vercel Edge (/api/geo) for regional targeting
+ */
+export async function getVisitorEdgeLocation(): Promise<VisitorEdgeGeo> {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
+    const res = await fetch('/api/geo', { signal: controller.signal });
+    clearTimeout(timeout);
+
+    if (res.ok) {
+      const data = (await res.json()) as VisitorEdgeGeo;
+      return data;
+    }
+  } catch {
+    // Fallback when running locally on Vite dev server without Vercel Edge runtime
+  }
+
+  return {
+    country: 'IN',
+    region: 'MH',
+    city: 'Asgaon',
+    latitude: ASGAON_CENTER_COORDS.latitude,
+    longitude: ASGAON_CENTER_COORDS.longitude,
+    timezone: 'Asia/Kolkata',
+    distanceToAsgaonKm: 0,
+    isNearAsgaon: true,
+    source: 'fallback'
+  };
 }

@@ -37,6 +37,8 @@ const EmergencyPage = lazy(() => import('./pages/EmergencyPage').then(m => ({ de
 const ReviewsPage = lazy(() => import('./pages/ReviewsPage').then(m => ({ default: m.ReviewsPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then(m => ({ default: m.AdminPage })));
 const TransparencyPage = lazy(() => import('./pages/TransparencyPage').then(m => ({ default: m.TransparencyPage })));
+const AboutAsgaonPage = lazy(() => import('./pages/AboutAsgaonPage').then(m => ({ default: m.AboutAsgaonPage })));
+const LocalServicesPage = lazy(() => import('./pages/LocalServicesPage').then(m => ({ default: m.LocalServicesPage })));
 
 import { PageSuspenseFallback } from './components/SkeletonLoaders';
 
@@ -55,6 +57,7 @@ import { api } from './services/api';
 import { useSEO } from './hooks/useSEO';
 import { useLanguage } from './context/LanguageContext';
 import { getHomeSeoMetadata } from './utils/homeSeoData';
+import { ASGAON_VILLAGE_PROFILE, LOCAL_SERVICE_GUIDES } from './data/localSeoPagesData';
 
 const DEFAULT_GUEST_USER: UserProfileData = {
   fullName: 'Guest Visitor',
@@ -74,6 +77,9 @@ export function App() {
     const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
     if (path === 'admin' || window.location.hash === '#admin') return 'admin';
     if (path === 'transparency' || path === 'panchayat-transparency') return 'transparency';
+    if (path === 'about-asgaon' || path === 'village-profile') return 'about-asgaon';
+    if (path === 'services') return 'services';
+    if (path.startsWith('services/')) return 'service-detail';
     if (path.startsWith('schemes/')) return 'scheme-detail';
     if (path.startsWith('businesses/')) return 'business-detail';
     if (path.startsWith('shiksha/')) return 'shiksha-detail';
@@ -103,6 +109,7 @@ export function App() {
   const [selectedBusinessSlug, setSelectedBusinessSlug] = useState<string>(() => getInitialSlug('businesses/'));
   const [selectedShikshaSlug, setSelectedShikshaSlug] = useState<string>(() => getInitialSlug('shiksha/'));
   const [selectedBlogSlug, setSelectedBlogSlug] = useState<string>(() => getInitialSlug('blogs/'));
+  const [selectedServiceSlug, setSelectedServiceSlug] = useState<string>(() => getInitialSlug('services/'));
 
   // Dynamic SEO Configuration for Google Search Console and social bots
   const getPageSEO = () => {
@@ -197,6 +204,75 @@ export function App() {
           description: 'आसगाव ग्रामपंचायत १५ वा वित्त आयोग विकास निधी वाटप, ई-ग्रामस्वराज मंजूर कामे (GPDP) व नागरी सामाजिक अंकेक्षण (Social Audit) पारदर्शकता मंच.',
           canonicalPath: '/transparency'
         };
+      case 'about-asgaon': {
+        const isMr = lang === 'MR';
+        return {
+          title: isMr
+            ? 'आसगाव गावाची संपूर्ण माहिती (पवनी, भंडारा - ४४१९१०)'
+            : 'About Asgaon Village (Pauni, Bhandara - 441910) Profile',
+          description: isMr ? ASGAON_VILLAGE_PROFILE.overviewMr : ASGAON_VILLAGE_PROFILE.overviewEn,
+          keywords: 'Asgaon, Asgaon PIN 441910, Pauni Taluka, Bhandara, आसगाव ग्रामपंचायत, आसगाव गावाची माहिती',
+          canonicalPath: '/about-asgaon',
+          structuredData: [
+            {
+              '@context': 'https://schema.org',
+              '@type': 'Place',
+              name: 'Asgaon Village, Pauni, Bhandara',
+              geo: {
+                '@type': 'GeoCoordinates',
+                latitude: ASGAON_VILLAGE_PROFILE.latitude,
+                longitude: ASGAON_VILLAGE_PROFILE.longitude
+              },
+              address: {
+                '@type': 'PostalAddress',
+                addressLocality: 'Asgaon',
+                addressRegion: 'Maharashtra',
+                postalCode: '441910',
+                addressCountry: 'IN'
+              }
+            },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'FAQPage',
+              mainEntity: ASGAON_VILLAGE_PROFILE.faqs.map((f) => ({
+                '@type': 'Question',
+                name: isMr ? f.qMr : f.qEn,
+                acceptedAnswer: { '@type': 'Answer', text: isMr ? f.aMr : f.aEn }
+              }))
+            }
+          ]
+        };
+      }
+      case 'services':
+        return {
+          title: lang === 'MR'
+            ? 'नागरी सेवा, ७/१२ सातबारा व ग्रामपंचायत दाखले — आसगाव'
+            : 'Citizen Services, 7/12 Satbara & Certificate Guides — Asgaon',
+          description: lang === 'MR'
+            ? 'आसगाव गावकऱ्यांसाठी ७/१२ सातबारा, जन्म-मृत्यू-रहिवासी दाखला, घरपट्टी कर, रेशन कार्ड e-KYC व महा-ई-सेवा अर्जांची संपूर्ण माहिती.'
+            : 'Step-by-step official guides for 7/12 Satbara, Gram Panchayat certificates, Gharpatti tax, Ration Card e-KYC, and Maha-e-Seva in Asgaon.',
+          keywords: 'Asgaon services, 7/12 Satbara Asgaon, Asgaon Gram Panchayat certificate, ration card eKYC Asgaon',
+          canonicalPath: '/services'
+        };
+      case 'service-detail': {
+        const isMr = lang === 'MR';
+        const guide = LOCAL_SERVICE_GUIDES.find((g) => g.slug === selectedServiceSlug);
+        return {
+          title: guide ? (isMr ? guide.titleMr : guide.titleEn) : (isMr ? 'नागरी सेवा मार्गदर्शक — आसगाव' : 'Citizen Service Guide — Asgaon'),
+          description: guide ? (isMr ? guide.descriptionMr : guide.descriptionEn) : undefined,
+          keywords: guide?.keywords,
+          canonicalPath: `/services/${selectedServiceSlug || ''}`,
+          structuredData: guide && guide.faqs.length > 0 ? {
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            mainEntity: guide.faqs.map((f) => ({
+              '@type': 'Question',
+              name: isMr ? f.qMr : f.qEn,
+              acceptedAnswer: { '@type': 'Answer', text: isMr ? f.aMr : f.aEn }
+            }))
+          } : undefined
+        };
+      }
       default: {
         const meta = getHomeSeoMetadata(lang === 'MR');
         return {
@@ -481,6 +557,14 @@ export function App() {
       }
       if (path === 'admin' || window.location.hash === '#admin') {
         setActiveNav('admin');
+      } else if (path === 'about-asgaon' || path === 'village-profile') {
+        setActiveNav('about-asgaon');
+      } else if (path === 'services') {
+        setSelectedServiceSlug('');
+        setActiveNav('services');
+      } else if (path.startsWith('services/')) {
+        setSelectedServiceSlug(path.replace('services/', ''));
+        setActiveNav('service-detail');
       } else if (path.startsWith('schemes/')) {
         setSelectedSchemeSlug(path.replace('schemes/', ''));
         setActiveNav('scheme-detail');
@@ -510,10 +594,38 @@ export function App() {
   }, []);
 
   const navigateTo = (nav: string) => {
+    if (nav.startsWith('services/')) {
+      const slug = nav.replace('services/', '');
+      setSelectedServiceSlug(slug);
+      setActiveNav('service-detail');
+      if (window.location.pathname !== `/${nav}`) {
+        window.history.pushState(null, '', `/${nav}`);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     setActiveNav(nav);
     const targetUrl = nav === 'home' ? '/' : `/${nav}`;
     if (window.location.pathname !== targetUrl) {
       window.history.pushState(null, '', targetUrl);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToService = (slug?: string) => {
+    if (slug) {
+      setSelectedServiceSlug(slug);
+      setActiveNav('service-detail');
+      const targetUrl = `/services/${slug}`;
+      if (window.location.pathname !== targetUrl) {
+        window.history.pushState(null, '', targetUrl);
+      }
+    } else {
+      setSelectedServiceSlug('');
+      setActiveNav('services');
+      if (window.location.pathname !== '/services') {
+        window.history.pushState(null, '', '/services');
+      }
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -861,6 +973,22 @@ export function App() {
         {activeNav === 'transparency' && (
           <TransparencyPage
             onNavigateHome={() => navigateTo('home')}
+          />
+        )}
+
+        {activeNav === 'about-asgaon' && (
+          <AboutAsgaonPage
+            onNavigateHome={() => navigateTo('home')}
+            onNavigateToModule={navigateTo}
+          />
+        )}
+
+        {(activeNav === 'services' || activeNav === 'service-detail') && (
+          <LocalServicesPage
+            slug={activeNav === 'service-detail' ? selectedServiceSlug : undefined}
+            onNavigateHome={() => navigateTo('home')}
+            onNavigateToService={navigateToService}
+            onNavigateToAbout={() => navigateTo('about-asgaon')}
           />
         )}
         </Suspense>
